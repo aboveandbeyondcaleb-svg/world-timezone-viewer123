@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>World Time Zone Viewer</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 30px;
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: white;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      color: #aab7ca;
+    }
+
+    .summary {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin-bottom: 25px;
+    }
+
+    .summary div {
+      background: #1d2a40;
+      padding: 15px 25px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .summary strong {
+      display: block;
+      font-size: 25px;
+      color: #60c5ff;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+    }
+
+    input, select {
+      padding: 13px;
+      border: 1px solid #40516b;
+      border-radius: 8px;
+      background: #1d2a40;
+      color: white;
+      font-size: 15px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    button {
+      padding: 13px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #1685e8;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #0869c2;
+    }
+
+    .clock-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+    }
+
+    .clock-card {
+      background: #1d2a40;
+      padding: 22px;
+      border: 1px solid #354660;
+      border-radius: 14px;
+      position: relative;
+    }
+
+    .city-name {
+      font-size: 19px;
+      font-weight: bold;
+    }
+
+    .country-name {
+      color: #aab7ca;
+      font-size: 14px;
+      margin-top: 7px;
+    }
+
+    .clock-time {
+      font-size: 32px;
+      font-weight: bold;
+      color: #60c5ff;
+      margin-top: 20px;
+    }
+
+    .clock-date {
+      color: #d0d8e5;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    .timezone {
+      color: #91a4bd;
+      font-size: 12px;
+      margin-top: 12px;
+      word-break: break-word;
+    }
+
+    .remove {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: #713747;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    footer {
+      text-align: center;
+      color: #91a4bd;
+      margin-top: 35px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 15px;
+      }
+
+      header h1 {
+        font-size: 27px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <header>
+      <h1>🌍 World Time Zone Viewer</h1>
+      <p>Explore the current time around the world</p>
+    </header>
+
+    <div class="summary">
+      <div>
+        <strong id="cityCount">0</strong>
+        Cities
+      </div>
+      <div>
+        <strong id="countryCount">0</strong>
+        Countries
+      </div>
+      <div>
+        <strong>LIVE</strong>
+        Clock Status
+      </div>
+    </div>
+
+    <div class="controls">
+      <input
+        type="text"
+        id="search"
+        placeholder="Search a city or country..."
+      >
+
+      <select id="citySelect">
+        <option value="">Choose a city to add</option>
+      </select>
+
+      <button onclick="addCity()">+ Add City</button>
+    </div>
+
+    <div class="clock-grid" id="clockGrid"></div>
+
+    <footer>
+      World Time Zone Viewer | Powered by JavaScript
+    </footer>
+
+  </div>
+
+  <script>
+    const allCities = [
+      {country:"United States",city:"New York",flag:"🇺🇸",zone:"America/New_York"},
+      {country:"United States",city:"Los Angeles",flag:"🇺🇸",zone:"America/Los_Angeles"},
+      {country:"United States",city:"Chicago",flag:"🇺🇸",zone:"America/Chicago"},
+      {country:"China",city:"Shanghai",flag:"🇨🇳",zone:"Asia/Shanghai"},
+      {country:"China",city:"Beijing",flag:"🇨🇳",zone:"Asia/Shanghai"},
+      {country:"Japan",city:"Tokyo",flag:"🇯🇵",zone:"Asia/Tokyo"},
+      {country:"United Kingdom",city:"London",flag:"🇬🇧",zone:"Europe/London"},
+      {country:"India",city:"Mumbai",flag:"🇮🇳",zone:"Asia/Kolkata"},
+      {country:"India",city:"New Delhi",flag:"🇮🇳",zone:"Asia/Kolkata"},
+      {country:"Australia",city:"Sydney",flag:"🇦🇺",zone:"Australia/Sydney"},
+      {country:"Australia",city:"Perth",flag:"🇦🇺",zone:"Australia/Perth"},
+      {country:"Canada",city:"Toronto",flag:"🇨🇦",zone:"America/Toronto"},
+      {country:"Canada",city:"Vancouver",flag:"🇨🇦",zone:"America/Vancouver"},
+      {country:"Germany",city:"Berlin",flag:"🇩🇪",zone:"Europe/Berlin"},
+      {country:"France",city:"Paris",flag:"🇫🇷",zone:"Europe/Paris"},
+      {country:"United Arab Emirates",city:"Dubai",flag:"🇦🇪",zone:"Asia/Dubai"},
+      {country:"Singapore",city:"Singapore",flag:"🇸🇬",zone:"Asia/Singapore"},
+      {country:"South Africa",city:"Johannesburg",flag:"🇿🇦",zone:"Africa/Johannesburg"},
+      {country:"Mexico",city:"Mexico City",flag:"🇲🇽",zone:"America/Mexico_City"},
+      {country:"Russia",city:"Moscow",flag:"🇷🇺",zone:"Europe/Moscow"},
+      {country:"Brazil",city:"Sao Paulo",flag:"🇧🇷",zone:"America/Sao_Paulo"},
+      {country:"South Korea",city:"Seoul",flag:"🇰🇷",zone:"Asia/Seoul"}
+    ];
+
+    let selectedCities = [
+      ...allCities
+    ];
+
+    const grid = document.getElementById("clockGrid");
+    const search = document.getElementById("search");
+    const select = document.getElementById("citySelect");
+
+    function updateClocks() {
+      const now = new Date();
+
+      grid.innerHTML = "";
+
+      const query = search.value.toLowerCase();
+
+      const visibleCities = selectedCities.filter(city =>
+        city.city.toLowerCase().includes(query) ||
+        city.country.toLowerCase().includes(query)
+      );
+
+      visibleCities.forEach((city, index) => {
+        const time = new Intl.DateTimeFormat("en-US", {
+          timeZone: city.zone,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        }).format(now);
+
+        const date = new Intl.DateTimeFormat("en-US", {
+          timeZone: city.zone,
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric"
+        }).format(now);
+
+        const offset = new Intl.DateTimeFormat("en-US", {
+          timeZone: city.zone,
+          timeZoneName: "longOffset"
+        }).formatToParts(now)
+          .find(part => part.type === "timeZoneName").value;
+
+        const card = document.createElement("div");
+        card.className = "clock-card";
+
+        const removeButton = document.createElement("button");
+        removeButton.className = "remove";
+        removeButton.textContent = "Remove";
+        removeButton.addEventListener("click", () => {
+          selectedCities = selectedCities.filter(
+            item => item !== city
+          );
+          refresh();
+        });
+
+        const cityName = document.createElement("div");
+        cityName.className = "city-name";
+        cityName.textContent = city.flag + " " + city.city;
+
+        const countryName = document.createElement("div");
+        countryName.className = "country-name";
+        countryName.textContent = city.country;
+
+        const clockTime = document.createElement("div");
+        clockTime.className = "clock-time";
+        clockTime.textContent = time;
+
+        const clockDate = document.createElement("div");
+        clockDate.className = "clock-date";
+        clockDate.textContent = date;
+
+        const timezone = document.createElement("div");
+        timezone.className = "timezone";
+        timezone.textContent = city.zone + " | " + offset;
+
+        card.append(
+          removeButton,
+          cityName,
+          countryName,
+          clockTime,
+          clockDate,
+          timezone
+        );
+
+        grid.appendChild(card);
+      });
+
+      document.getElementById("cityCount").textContent =
+        selectedCities.length;
+
+      document.getElementById("countryCount").textContent =
+        new Set(selectedCities.map(city => city.country)).size;
+    }
+
+    function refresh() {
+      updateClocks();
+      updateCityOptions();
+    }
+
+    function updateCityOptions() {
+      select.innerHTML =
+        '<option value="">Choose a city to add</option>';
+
+      allCities.forEach((city, index) => {
+        if (!selectedCities.includes(city)) {
+          const option = document.createElement("option");
+          option.value = index;
+          option.textContent = city.flag + " " +
+            city.city + " - " + city.country;
+          select.appendChild(option);
+        }
+      });
+    }
+
+    function addCity() {
+      const index = select.value;
+
+      if (index === "") {
+        alert("Please choose a city first.");
+        return;
+      }
+
+      const city = allCities[Number(index)];
+
+      if (!selectedCities.includes(city)) {
+        selectedCities.push(city);
+      }
+
+      refresh();
+    }
+
+    search.addEventListener("input", updateClocks);
+
+    refresh();
+
+    // Update every second
+    setInterval(updateClocks, 1000);
+  </script>
+</body>
+</html>
